@@ -6,30 +6,12 @@ u,device=map(lambda p:Path(p).resolve(),sys.argv[1:3])
 def replace(s,a,b):
  if s.count(a)!=1:raise RuntimeError("Unexpected public source marker: "+a[:80])
  return s.replace(a,b)
-# Generate a machine-name registration patch from pinned public XNU sources.
-pin="ac9718fb1af618d5ce8678d0dc6e8a58f252216f"
-patches=[u/"patches/xnu-12377/bcm2837-machine-config.patch",u/"patches/xnu-12377/no-apple-cpu-counters.patch",
- u/"profiles/os/macos-27.3-26C5035r/patches/xnu-12377/macos-machine-config.patch"]
-expected=["aee609b3a399a34aecd1fdff8a96622ab520b531bc981a9bd8e1f45c458e3adf",
- "3d1a22541d38519be6fac6e9ef5b795d35bcfba2cfb4181e0dce1d0fa3ec75df",
- "742dcded530a5ea7fa73e74959b5d0e42186c94776312cec90872a334a7c7362"]
-assert [hashlib.sha256(p.read_bytes()).hexdigest() for p in patches]==expected
-with tempfile.TemporaryDirectory() as tmp:
- t=Path(tmp);(t/"config").mkdir();(t/"makedefs").mkdir()
- for name in ("config/MASTER","makedefs/MakeInc.def"):
-  url=f"https://raw.githubusercontent.com/apple-oss-distributions/xnu/{pin}/{name}"
-  with urllib.request.urlopen(url,timeout=45) as r:(t/name).write_bytes(r.read())
- for p in patches:
-  subprocess.run(["git","apply","--include=config/MASTER.arm64.bcm2837","--include=makedefs/MakeInc.def",str(p)],cwd=t,check=True)
- m=t/"makedefs/MakeInc.def";before=m.read_text()
- after=replace(before,"SUPPORTED_ARM64_MACHINE_CONFIGS = BCM2837 ","SUPPORTED_ARM64_MACHINE_CONFIGS = BCM2837 GTS9PWIFI ")
- after=replace(after,"MACHINE_FLAGS_ARM64_BCM2837 = -DARM64_BOARD_CONFIG_BCM2837",
-  "MACHINE_FLAGS_ARM64_BCM2837 = -DARM64_BOARD_CONFIG_BCM2837\nMACHINE_FLAGS_ARM64_GTS9PWIFI = -DARM64_BOARD_CONFIG_GTS9PWIFI")
- master=(t/"config/MASTER.arm64.bcm2837").read_text()+"\n#ifdef SOC_CONFIG_gts9pwifi\noptions GTS9PWIFI\noptions SM8550\n#endif\n"
- patch="diff --git a/makedefs/MakeInc.def b/makedefs/MakeInc.def\n"+"".join(difflib.unified_diff(before.splitlines(True),after.splitlines(True),fromfile="a/makedefs/MakeInc.def",tofile="b/makedefs/MakeInc.def"))
- patch+="diff --git a/config/MASTER.arm64.gts9pwifi b/config/MASTER.arm64.gts9pwifi\nnew file mode 100644\n"
- patch+="".join(difflib.unified_diff([],master.splitlines(True),fromfile="/dev/null",tofile="b/config/MASTER.arm64.gts9pwifi"))
- (device/"patches/xnu/diagnostic-registration.patch").write_text(patch)
+# Generate from the same pinned preimage and patch order used by offline replay.
+from generate_registration import PIN, generate
+def read_xnu(name):
+ url=f"https://raw.githubusercontent.com/apple-oss-distributions/xnu/{PIN}/{name}"
+ with urllib.request.urlopen(url,timeout=45) as r:return r.read()
+(device/"patches/xnu/diagnostic-registration.patch").write_bytes(generate(u,read_xnu))
 subprocess.run([sys.executable, str(device/"ci/select_arm64_profile.py"), str(u)], check=True)
 subprocess.run([sys.executable, str(device/"ci/fix_fileset_diagnostic.py"), str(u)], check=True)
 subprocess.run([sys.executable, str(device/"ci/fix_firehose.py"), str(u)], check=True)

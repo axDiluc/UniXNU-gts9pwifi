@@ -1,7 +1,7 @@
 """Rebase the X810 registration onto the already prepared XNU tree."""
 from pathlib import Path
 import difflib, hashlib
-TEMPLATE_SHA="b76a4b3f06b71efce89bf5e4049034efa6ef5bbc03d92e88055f1724a493c0b2"
+TEMPLATE_SHA="b78abe7a688edcbc73fd708c6a63b89bcfd1b4719a82fb352a1989548506378c"
 MASTER=b"diff --git a/config/MASTER.arm64.gts9pwifi b/config/MASTER.arm64.gts9pwifi\n"
 def once(s,a,b):
  if s.count(a)!=1:raise ValueError("Unexpected X810 registration context: "+a[:70])
