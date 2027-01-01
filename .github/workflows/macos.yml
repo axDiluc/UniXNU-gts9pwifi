@@ -44,6 +44,10 @@ jobs:
         run: brew install llvm lld mtools dtc unifdef
       - name: Prepare isolated target configuration
         run: python3 device/ci/configure.py "$GITHUB_WORKSPACE/unixnu" "$GITHUB_WORKSPACE/sheng" "$GITHUB_WORKSPACE/device"
+      - name: Initialize target defconfig
+        working-directory: unixnu
+        run: |
+          ./unixnu defconfig gts9pwifi_macos_candidate_defconfig --os macos-27.3-26C5035r -D "$GITHUB_WORKSPACE/device"
       - name: Build kernel without IPSW prelink
         env:
           GITHUB_TOKEN: ${{ github.token }}
