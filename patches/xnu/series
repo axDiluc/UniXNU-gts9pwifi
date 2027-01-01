@@ -1,3 +1,4 @@
 platform-sleep-hook.patch
 diagnostic-registration.patch
 board-cpu-profile.patch
+x810-disabled-feature-link-guards.patch

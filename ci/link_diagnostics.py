@@ -31,12 +31,40 @@ def extract(lines):
         else:overflow+=1
     return found,overflow
 
+# Only public-looking object basenames are emitted, never paths or raw lines.
+OBJECT=re.compile(r"(?:^|[\\/\s(])([A-Za-z0-9_][A-Za-z0-9_.+-]{0,95}\.o)(?=$|[)\s:])")
+PRIVATE_NAME=re.compile(r"(?i)(secret|token|password|credential|private|apikey|keychain)")
+
 def report(lines,emit=print,stage="captured"):
-    symbols,overflow=extract(lines)
+    refs={}; active=None; in_block=False
+    def tracked():
+        nonlocal active,in_block
+        for line in lines:
+            clean=re.sub(r"\x1b\[[0-9;]*[A-Za-z]","",line.rstrip("\r\n"))
+            if HEADER.fullmatch(clean):
+                in_block=True;active=None
+            else:
+                m=QUOTED.fullmatch(clean) if in_block else None
+                if m:
+                    active=m.group(1)
+                    if (not IDENT.fullmatch(active) or SECRET.search(active)
+                            or (active not in refs and len(refs)>=40)):
+                        active=None
+                    if active is not None:refs.setdefault(active,[])
+                elif in_block and clean and not clean[0].isspace():
+                    in_block=False;active=None
+                elif active:
+                    for obj in OBJECT.findall(clean):
+                        if not SECRET.search(obj) and not PRIVATE_NAME.search(obj) and obj not in refs[active] and len(refs[active])<3:
+                            refs[active].append(obj)
+            yield line
+    symbols,overflow=extract(tracked())
     if not symbols and not overflow:return False
     if stage not in ("kernel","bootstrap","captured"):stage="captured"
     emit("XNU_LINK_LOG_STAGE="+stage)
     emit("XNU_UNDEFINED_SYMBOL_COUNT="+str(len(symbols)+overflow))
     for symbol in symbols:emit("XNU_UNDEFINED_SYMBOL="+symbol)
+    for symbol in symbols:
+        for obj in refs.get(symbol,[]):emit("XNU_UNDEFINED_REFERENCE_OBJECT="+symbol+"|"+obj)
     if overflow:emit("XNU_UNDEFINED_SYMBOLS_OMITTED="+str(overflow))
     return True
