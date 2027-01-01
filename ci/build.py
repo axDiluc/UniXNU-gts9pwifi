@@ -15,7 +15,7 @@ with tempfile.TemporaryFile(mode="w+b") as log:
 print("KERNEL_BUILD_EXIT="+str(rc))
 shown=0
 for line in lines:
- if re.search(r"(?:fatal )?error:|^Error:|^error:|unknown component|Build inputs missing|Traceback|No such file|^ld:",line,re.I):
+ if re.search(r"(?:fatal )?error:|^Error:|^error:|unknown component|Build inputs missing|Traceback|No such file|^ld:|^unixnu:|^usage: unixnu",line,re.I):
   line=re.sub(r"https?://\S+","[url]",line)
   line=re.sub(r"(?:/Users/runner|/Applications|/Library|/private|/opt/homebrew)/[^\s:]+","[path]",line)
   line=re.sub(r"(?i)(token|password|secret|authorization)[=: ]+\S+",r"\1=[redacted]",line)
