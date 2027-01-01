@@ -49,7 +49,7 @@ assert s.count("MACHINE_CONFIGS=BCM2837")==2
 s=s.replace("MACHINE_CONFIGS=BCM2837","MACHINE_CONFIGS=GTS9PWIFI PLATFORM=MacOSX")
 s=replace(s,'SDKROOT="${XNU_SDKROOT:-iphoneos}"','SDKROOT=macosx')
 s=replace(s,'DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=$IOS_VERSION $XNU_TARGET_DEFINE"',
- 'DEPLOYMENT_TARGET_FLAGS="-target arm64e-apple-macos27.3 -mmacosx-version-min=27.3 $XNU_TARGET_DEFINE"')
+ 'DEPLOYMENT_TARGET_FLAGS="-target arm64-apple-macos27.3 -mmacosx-version-min=27.3 $XNU_TARGET_DEFINE"')
 s=replace(s,'DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,$IOS_VERSION"',
  'DEPLOYMENT_LINKER_FLAGS="-Wl,-macos_version_min,27.3"')
 p.write_text(s)
@@ -61,4 +61,4 @@ p.write_text(s)
 p=u/"scripts/xnu_symbols.py";s=p.read_text()
 if "if checkpoint.is_file():" in s:s=s.replace("if checkpoint.is_file():","if checkpoint.is_file() and 'GTS9PWIFI' not in OBJ:")
 p.write_text(s)
-print("CONFIGURED arm64e-apple-macos27.3; diagnostic machine registration only")
+print("CONFIGURED arm64-apple-macos27.3; diagnostic machine registration only")

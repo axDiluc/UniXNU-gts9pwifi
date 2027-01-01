@@ -9,7 +9,7 @@ jobs:
     timeout-minutes: 65
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
-      UNIXNU_XNU_ARCH: arm64e
+      UNIXNU_XNU_ARCH: arm64
       UNIXNU_IOS_VERSION: "27.0"
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -55,3 +55,6 @@ jobs:
       - name: Recheck macOS target triple
         if: always()
         run: python3 device/ci/clang_probe.py
+      - name: Probe arm64e user-space ABI
+        if: always()
+        run: python3 device/ci/clang_user_probe.py
