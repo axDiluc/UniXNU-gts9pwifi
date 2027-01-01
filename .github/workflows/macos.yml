@@ -63,6 +63,16 @@ jobs:
             python3 device/ci/status_replay.py "$record" --run
           done
           [ "$found" = 1 ] || echo "X810_STATUS_CAPTURED=0"
+      - name: Inspect captured VM layout
+        if: always()
+        run: |
+          found=0
+          for record in "$RUNNER_TEMP"/x810-layout-*.json; do
+            [ -f "$record" ] || continue
+            found=1
+            python3 device/ci/layout_replay.py "$record" --run
+          done
+          [ "$found" = 1 ] || echo "X810_LAYOUT_CAPTURED=0"
       - name: Recheck macOS target triple
         if: always()
         run: python3 device/ci/clang_probe.py

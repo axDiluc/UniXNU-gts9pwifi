@@ -54,6 +54,8 @@ s=replace(s,'DEPLOYMENT_TARGET_FLAGS="-miphoneos-version-min=$IOS_VERSION $XNU_T
  'DEPLOYMENT_TARGET_FLAGS="-target arm64-apple-macos27.3 -mmacosx-version-min=27.3 $XNU_TARGET_DEFINE"')
 s=replace(s,'DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,$IOS_VERSION"',
  'DEPLOYMENT_LINKER_FLAGS="-Wl,-macos_version_min,27.3"')
+from fix_memory_layout import align_layout
+s=align_layout(s)
 p.write_text(s)
 p=u/"scripts/kernel_target.py";s=p.read_text()
 s=replace(s,"TRIPLE = f'{ARCH}-apple-ios{IOS_VERSION}'","TRIPLE = f'{ARCH}-apple-macos27.3'")
