@@ -1,0 +1,53 @@
+name: X810 macOS kernel build check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: xcode-27
+    timeout-minutes: 65
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+      UNIXNU_XNU_ARCH: arm64e
+      UNIXNU_IOS_VERSION: "27.0"
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    steps:
+      - name: Check out public device candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: device
+          persist-credentials: false
+      - name: Check out pinned public UniXNU
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: UniXNU/UniXNU
+          ref: 0f4949e0e7edfdda2d2484a9bd519c00f40348d9
+          path: unixnu
+          persist-credentials: false
+      - name: Check out pinned public sheng source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: UniXNU/UniXNU-sheng
+          ref: d08f67e108e3a123ad42b42c308fbc417da20951
+          path: sheng
+          persist-credentials: false
+      - name: Report toolchain and SDK hashes
+        run: |
+          set -euo pipefail
+          test -d "$DEVELOPER_DIR"
+          xcodebuild -version
+          xcrun --sdk macosx clang --version
+          python3 device/ci/sdk_probe.py
+      - name: Install upstream host tools
+        run: brew install llvm lld mtools dtc unifdef
+      - name: Prepare isolated target configuration
+        run: python3 device/ci/configure.py "$GITHUB_WORKSPACE/unixnu" "$GITHUB_WORKSPACE/sheng" "$GITHUB_WORKSPACE/device"
+      - name: Build kernel without IPSW prelink
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 device/ci/build.py "$GITHUB_WORKSPACE/unixnu" "$GITHUB_WORKSPACE/device"
+      - name: Recheck macOS target triple
+        if: always()
+        run: python3 device/ci/clang_probe.py

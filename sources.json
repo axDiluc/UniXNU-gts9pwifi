@@ -1,0 +1,15 @@
+{
+  "upstream": {
+    "repo": "UniXNU/UniXNU",
+    "commit": "0f4949e0e7edfdda2d2484a9bd519c00f40348d9"
+  },
+  "sheng": {
+    "repo": "UniXNU/UniXNU-sheng",
+    "commit": "d08f67e108e3a123ad42b42c308fbc417da20951"
+  },
+  "x810": {
+    "repo": "hychian/unixnu-x810",
+    "commit": "64752db42fa831d2c2b70e0efa83b451a3bb1139"
+  },
+  "xnu": "ac9718fb1af618d5ce8678d0dc6e8a58f252216f"
+}
