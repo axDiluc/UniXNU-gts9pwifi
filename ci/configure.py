@@ -33,6 +33,7 @@ with tempfile.TemporaryDirectory() as tmp:
 subprocess.run([sys.executable, str(device/"ci/select_arm64_profile.py"), str(u)], check=True)
 subprocess.run([sys.executable, str(device/"ci/fix_fileset_diagnostic.py"), str(u)], check=True)
 subprocess.run([sys.executable, str(device/"ci/fix_firehose.py"), str(u)], check=True)
+subprocess.run([sys.executable, str(device/"ci/fix_soc_patch_plan.py"), str(u)], check=True)
 # Only edit this disposable checkout; no changes to the upstream repository.
 for p in (u/"scripts").rglob("*"):
  if not p.is_file() or p.suffix not in (".py",".sh"):continue
