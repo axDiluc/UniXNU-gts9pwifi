@@ -51,7 +51,18 @@ jobs:
       - name: Build kernel without IPSW prelink
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          CCACHE: /bin/sh ${{ github.workspace }}/device/ci/capture_status.sh
         run: python3 device/ci/build.py "$GITHUB_WORKSPACE/unixnu" "$GITHUB_WORKSPACE/device"
+      - name: Inspect captured status.c invocation
+        if: always()
+        run: |
+          found=0
+          for record in "$RUNNER_TEMP"/x810-status-*.json; do
+            [ -f "$record" ] || continue
+            found=1
+            python3 device/ci/status_replay.py "$record" --run
+          done
+          [ "$found" = 1 ] || echo "X810_STATUS_CAPTURED=0"
       - name: Recheck macOS target triple
         if: always()
         run: python3 device/ci/clang_probe.py

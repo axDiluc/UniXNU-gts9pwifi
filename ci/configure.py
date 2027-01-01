@@ -35,6 +35,7 @@ with tempfile.TemporaryDirectory() as tmp:
  patch+="diff --git a/config/MASTER.arm64.gts9pwifi b/config/MASTER.arm64.gts9pwifi\nnew file mode 100644\n"
  patch+="".join(difflib.unified_diff([],master.splitlines(True),fromfile="/dev/null",tofile="b/config/MASTER.arm64.gts9pwifi"))
  (device/"patches/xnu/diagnostic-registration.patch").write_text(patch)
+subprocess.run([sys.executable, str(device/"ci/select_arm64_profile.py"), str(u)], check=True)
 # Only edit this disposable checkout; no changes to the upstream repository.
 for p in (u/"scripts").rglob("*"):
  if not p.is_file() or p.suffix not in (".py",".sh"):continue
