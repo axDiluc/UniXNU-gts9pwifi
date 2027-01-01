@@ -2,15 +2,10 @@
 """Configure a disposable public-source CI checkout. Never access a device."""
 from pathlib import Path
 import difflib,hashlib,shutil,subprocess,sys,tempfile,urllib.request
-u,sheng,device=map(lambda p:Path(p).resolve(),sys.argv[1:4])
+u,device=map(lambda p:Path(p).resolve(),sys.argv[1:3])
 def replace(s,a,b):
  if s.count(a)!=1:raise RuntimeError("Unexpected public source marker: "+a[:80])
  return s.replace(a,b)
-for name in ("fetch-sheng-dts.py","build-gop-legacy-display-27.py","prepare-sheng-gmu.py",
- "prepare-sheng-gpu-smmu.py","prepare-sheng-gmu-votes.py","build-adreno740-kits.py","legacy-display-26C5035r.json",
- "build-sheng-audio-hal.py","stage-video-firmware.py","stage-devauth-firmware.py"):
- dst=device/"scripts"/name;dst.parent.mkdir(parents=True,exist_ok=True)
- shutil.copyfile(sheng/"scripts"/name,dst)
 # Generate a machine-name registration patch from pinned public XNU sources.
 pin="ac9718fb1af618d5ce8678d0dc6e8a58f252216f"
 patches=[u/"patches/xnu-12377/bcm2837-machine-config.patch",u/"patches/xnu-12377/no-apple-cpu-counters.patch",
@@ -37,6 +32,7 @@ with tempfile.TemporaryDirectory() as tmp:
  (device/"patches/xnu/diagnostic-registration.patch").write_text(patch)
 subprocess.run([sys.executable, str(device/"ci/select_arm64_profile.py"), str(u)], check=True)
 subprocess.run([sys.executable, str(device/"ci/fix_fileset_diagnostic.py"), str(u)], check=True)
+subprocess.run([sys.executable, str(device/"ci/fix_firehose.py"), str(u)], check=True)
 # Only edit this disposable checkout; no changes to the upstream repository.
 for p in (u/"scripts").rglob("*"):
  if not p.is_file() or p.suffix not in (".py",".sh"):continue

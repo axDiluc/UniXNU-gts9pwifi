@@ -4,7 +4,12 @@ import os,re,signal,subprocess,sys,tempfile
 u=Path(sys.argv[1]);d=Path(sys.argv[2])
 cmd=["./unixnu","build","kernel","--skip-prelink","--os","macos-27.3-26C5035r","-D",str(d),"-j","3"]
 with tempfile.TemporaryFile(mode="w+b") as log:
- p=subprocess.Popen(cmd,cwd=u,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
+ # This diagnostic is intentionally not a boot or hardware qualification.
+ env={**os.environ, **{key:"0" for key in (
+  "XNU_NATIVE_ADRENO","XNU_NATIVE_OFFLINE_GPU","XNU_NATIVE_LEGACY_DISPLAY",
+  "XNU_NATIVE_MOBILE_DISPLAY","XNU_NATIVE_UFS","XNU_ADRENO_FIRMWARE_PROBE",
+  "XNU_ADRENO_PM4_PROBE","XNU_SMMU4K_PROBE","XNU_CONSTANT_UPLOADS_PROBE")}}
+ p=subprocess.Popen(cmd,cwd=u,env=env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
  try:rc=p.wait(timeout=2700)
  except subprocess.TimeoutExpired:
   os.killpg(p.pid,signal.SIGTERM)
