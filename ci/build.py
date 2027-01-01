@@ -14,12 +14,19 @@ with tempfile.TemporaryFile(mode="w+b") as log:
  log.seek(0);lines=log.read().decode("utf-8","replace").splitlines()
 print("KERNEL_BUILD_EXIT="+str(rc))
 shown=0
-for line in lines:
+for idx,line in enumerate(lines):
  if re.search(r"(?:fatal )?error:|^Error:|^error:|unknown component|Build inputs missing|Traceback|No such file|^ld:|^unixnu:|^usage: unixnu",line,re.I):
   line=re.sub(r"https?://\S+","[url]",line)
   line=re.sub(r"(?:/Users/runner|/Applications|/Library|/private|/opt/homebrew)/[^\s:]+","[path]",line)
   line=re.sub(r"(?i)(token|password|secret|authorization)[=: ]+\S+",r"\1=[redacted]",line)
   print("DIAGNOSTIC="+line[:350]);shown+=1
+  if line.startswith("unixnu: Build inputs missing:"):
+   for item in lines[idx+1:idx+101]:
+    if not item.startswith("  "):break
+    item=item.strip()
+    if item.startswith("/"):item=item.rsplit("/",1)[-1]
+    if not re.fullmatch(r"[A-Za-z0-9_.+-]+(?:/[A-Za-z0-9_.+-]+)*",item) or len(item)>180:item="[unrecognized]"
+    print("MISSING_INPUT="+item)
   if shown==12:break
 if rc and not shown:print("DIAGNOSTIC=No recognized compiler/linker diagnostic; raw log withheld.")
 raise SystemExit(rc if 0<=rc<=125 else 1)
