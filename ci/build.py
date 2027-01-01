@@ -17,7 +17,7 @@ shown=0
 for idx,line in enumerate(lines):
  if re.search(r"(?:fatal )?error:|^Error:|^error:|unknown component|Build inputs missing|Traceback|No such file|^ld:|^unixnu:|^usage: unixnu",line,re.I):
   line=re.sub(r"https?://\S+","[url]",line)
-  line=re.sub(r"(?:/Users/runner|/Applications|/Library|/private|/opt/homebrew)/[^\s:]+","[path]",line)
+  line=re.sub(r"(?:/Users/runner|/Applications|/Library|/private|/opt/homebrew)/[^\s:]+",lambda m:"[path]/"+m.group(0).rsplit("/",1)[-1],line)
   line=re.sub(r"(?i)(token|password|secret|authorization)[=: ]+\S+",r"\1=[redacted]",line)
   print("DIAGNOSTIC="+line[:350]);shown+=1
   if line.startswith("unixnu: Build inputs missing:"):

@@ -1,2 +1,3 @@
 platform-sleep-hook.patch
 diagnostic-registration.patch
+board-cpu-profile.patch
