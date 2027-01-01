@@ -17,6 +17,16 @@ with tempfile.TemporaryFile(mode="w+b") as log:
   except subprocess.TimeoutExpired:os.killpg(p.pid,signal.SIGKILL);p.wait()
   rc=124
  log.seek(0);lines=log.read().decode("utf-8","replace").splitlines()
+
+# Report only public patch names and a short revision, never raw runner paths.
+revisions=[m.group(1) for line in lines if (m:=re.fullmatch(r"== kernel: prepare XNU ([0-9a-f]{12})",line.strip()))]
+patches=[m.group(1) for line in lines if (m:=re.fullmatch(r"== kernel: patch ([A-Za-z0-9_.-]+[.]patch)",line.strip()))]
+if revisions:print("XNU_PREPARE_REVISION="+revisions[-1])
+if patches and rc:print("XNU_LAST_PATCH="+patches[-1])
+if revisions and revisions[-1]!="ac9718fb1af6":
+ print("XNU_SOURCE_MISMATCH=1")
+ rc=1
+
 print("KERNEL_BUILD_EXIT="+str(rc))
 shown=0
 for idx,line in enumerate(lines):
