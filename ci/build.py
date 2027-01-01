@@ -5,7 +5,7 @@ u=Path(sys.argv[1]);d=Path(sys.argv[2])
 cmd=["./unixnu","build","kernel","--skip-prelink","--os","macos-27.3-26C5035r","-D",str(d),"-j","3"]
 with tempfile.TemporaryFile(mode="w+b") as log:
  # This diagnostic is intentionally not a boot or hardware qualification.
- env={**os.environ, "UNIXNU_X810_MINIMAL_DIAGNOSTIC":"1", **{key:"0" for key in (
+ env={**os.environ, "UNIXNU_OUT":str((u/"out").resolve()), "UNIXNU_X810_MINIMAL_DIAGNOSTIC":"1", **{key:"0" for key in (
   "XNU_NATIVE_ADRENO","XNU_NATIVE_OFFLINE_GPU","XNU_NATIVE_LEGACY_DISPLAY",
   "XNU_NATIVE_MOBILE_DISPLAY","XNU_NATIVE_UFS","XNU_ADRENO_FIRMWARE_PROBE",
   "XNU_ADRENO_PM4_PROBE","XNU_SMMU4K_PROBE","XNU_CONSTANT_UPLOADS_PROBE")}}
@@ -28,6 +28,22 @@ if revisions and revisions[-1]!="ac9718fb1af6":
  rc=1
 
 print("KERNEL_BUILD_EXIT="+str(rc))
+# Prefer the full kernel log: upstream only echoes its last 100 lines on failure.
+if rc:
+ from link_diagnostics import report as report_link_symbols
+ logdir=(u/"out"/"gts9pwifi"/"macos-27.3-26C5035r"/"gts9pwifi_macos_candidate"/"logs").resolve()
+ root=(u/"out").resolve()
+ log_found=False
+ if root.is_relative_to(u.resolve()) and logdir.is_relative_to(root):
+  for filename,stage in (("kernel.log","kernel"),("kernel-bootstrap.log","bootstrap")):
+   path=logdir/filename
+   if path.is_file() and path.resolve().is_relative_to(root):
+    log_found=True
+    with path.open(encoding="utf-8",errors="replace") as stream:
+     report_link_symbols(stream,stage=stage)
+    break
+ if not log_found:report_link_symbols(lines,stage="captured")
+
 shown=0
 for idx,line in enumerate(lines):
  if re.search(r"(?:fatal )?error:|^Error:|^error:|unknown component|Build inputs missing|Traceback|No such file|^ld:|^unixnu:|^usage: unixnu",line,re.I):
